@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>LedgerIQ - Items</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f4f5f7; margin:0; color:#222; }
+  .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+  h1 { color:#1f2937; }
+  .card { background:#fff; border-radius:8px; padding:16px; margin-bottom:16px; box-shadow:0 1px 3px rgba(0,0,0,0.1); }
+  input, select { padding:7px; border:1px solid #ccc; border-radius:5px; font-size:13px; }
+  button { background:#2563eb; color:#fff; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; }
+  .btn-danger { background:#dc2626; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; align-items:center; }
+  .group-title { font-weight:bold; color:#374151; margin-top:14px; border-bottom:2px solid #2563eb; padding-bottom:4px; }
+  .item-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee; font-size:14px; }
+  .flash { background:#d1fae5; color:#065f46; padding:8px 12px; border-radius:6px; margin-bottom:12px; }
+  .hint { font-size:12px; color:#666; margin-top:-4px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>LedgerIQ — Your Items</h1>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}{% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+
+  <div class="card">
+    <h3>+ Add New Item</h3>
+    <p class="hint">Create anything you sell, spend on, or track. Pick the category it belongs to — the system files it automatically.</p>
+    <form method="POST" action="/items/add">
+      <div class="row">
+        <input name="name" placeholder="Item name (e.g. Trophy Drink, Fuel, Cash)" required style="flex:2;">
+        <select name="tag" required onchange="toggleChannel(this)">
+          <option value="">Select category</option>
+          {% for t in tags %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+        <select name="channel" id="channelSelect">
+          <option value="">-- payment channel (if applicable) --</option>
+          {% for c in channels %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="row">
+        <input name="price" type="number" step="0.01" placeholder="Price (if Stock item)">
+        <input name="opening_stock" type="number" step="0.01" placeholder="Opening stock (if Stock item)">
+        <button type="submit">+ Add Item</button>
+      </div>
+    </form>
+  </div>
+
+  {% for tag in tags %}
+    {% if grouped.get(tag) %}
+    <div class="card">
+      <div class="group-title">{{ tag }}</div>
+      {% for item in grouped[tag] %}
+      <div class="item-row">
+        <span>
+          <b>{{ item.name }}</b>
+          {% if item.channel %} ({{ item.channel }}){% endif %}
+          {% if tag == 'Stock' %} — Opening: {{ item.opening_stock }} | Price: ₦{{ "%.2f"|format(item.price) }}{% endif %}
+        </span>
+        <span>
+          <a href="#" onclick="editItem({{ item.id }}, '{{ item.name }}', '{{ item.tag }}', '{{ item.channel or '' }}', {{ item.price }})">Edit</a>
+          &nbsp;|&nbsp;
+          <a href="/items/delete/{{ item.id }}" class="btn-danger" style="padding:3px 8px;border-radius:4px;color:#fff;text-decoration:none;" onclick="return confirm('Delete this item?')">Delete</a>
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endfor %}
+
+  <div class="card" id="editBox" style="display:none;">
+    <h3>Edit Item</h3>
+    <form method="POST" id="editForm">
+      <div class="row">
+        <input name="name" id="editName" required>
+        <select name="tag" id="editTag" required>
+          {% for t in tags %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+        </select>
+        <select name="channel" id="editChannel">
+          <option value="">-- payment channel --</option>
+          {% for c in channels %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+        <input name="price" id="editPrice" type="number" step="0.01" placeholder="Price">
+        <button type="submit">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function editItem(id, name, tag, channel, price) {
+  document.getElementById('editBox').style.display = 'block';
+  document.getElementById('editForm').action = '/items/edit/' + id;
+  document.getElementById('editName').value = name;
+  document.getElementById('editTag').value = tag;
+  document.getElementById('editChannel').value = channel;
+  document.getElementById('editPrice').value = price;
+  window.scrollTo(0, document.body.scrollHeight);
+}
+</script>
+</body>
+</html>
